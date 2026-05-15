@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Extracteur de couleurs HEX</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #0b0b0e;
+        --surface: #141418;
+        --surface-raised: #1b1b22;
+        --border: #282830;
+        --border-hover: #3d3d4a;
+        --border-focus: #d97706;
+        --text: #e4e4ec;
+        --text-secondary: #8888a0;
+        --text-tertiary: #5c5c6e;
+        --accent: #d97706;
+        --accent-hover: #f59e0b;
+        --accent-muted: rgba(217, 119, 6, 0.12);
+        --success: #22c55e;
+        --font-display: "DM Serif Display", Georgia, serif;
+        --font-body: "Outfit", "Segoe UI", sans-serif;
+        --font-mono: "JetBrains Mono", "Consolas", monospace;
+        --radius-sm: 6px;
+        --radius-md: 10px;
+        --radius-lg: 16px;
+        --radius-full: 9999px;
+      }
+
+      html {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      body {
+        font-family: var(--font-body);
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 48px 24px 80px;
+        position: relative;
+        overflow-x: hidden;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: radial-gradient(circle, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: 32px 32px;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(ellipse at 50% -20%, rgba(217, 119, 6, 0.04) 0%, transparent 60%);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      ::selection {
+        background: var(--accent-muted);
+        color: var(--text);
+      }
+
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: #333340;
+        border-radius: 999px;
+      }
+
+      ::-webkit-scrollbar-thumb:hover {
+        background: #444450;
+      }
+
+      .app {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 960px;
+      }
+
+      .app-header {
+        margin-bottom: 40px;
+        text-align: center;
+      }
+
+      .app-header h1 {
+        font-family: var(--font-display);
+        font-size: clamp(2rem, 5vw, 3rem);
+        font-weight: 400;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        color: var(--text);
+      }
+
+      .app-header h1 .accent {
+        color: var(--accent);
+      }
+
+      .app-header h1 .light {
+        font-weight: 400;
+        opacity: 0.65;
+      }
+
+      .app-header .sub {
+        margin-top: 12px;
+        font-size: 1rem;
+        color: var(--text-secondary);
+        line-height: 1.6;
+        max-width: 480px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .app-header .sub strong {
+        color: var(--text);
+        font-weight: 500;
+      }
+
+      .input-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 24px;
+        margin-bottom: 32px;
+        transition: border-color 0.3s;
+      }
+
+      .input-card:focus-within {
+        border-color: var(--border-focus);
+      }
+
+      .input-card label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-tertiary);
+        margin-bottom: 12px;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 180px;
+        resize: vertical;
+        padding: 16px 18px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-size: 0.9rem;
+        line-height: 1.7;
+        outline: none;
+        transition:
+          border-color 0.25s,
+          box-shadow 0.25s;
+      }
+
+      textarea:focus {
+        border-color: var(--border-focus);
+        box-shadow: 0 0 0 3px var(--accent-muted);
+      }
+
+      textarea::placeholder {
+        color: var(--text-tertiary);
+        font-family: var(--font-body);
+        font-size: 0.9rem;
+        opacity: 0.8;
+      }
+
+      .input-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 16px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border: none;
+        cursor: pointer;
+        padding: 10px 22px;
+        border-radius: var(--radius-full);
+        font-family: var(--font-body);
+        font-size: 0.875rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        transition:
+          transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+          background 0.2s,
+          color 0.2s,
+          border-color 0.2s,
+          opacity 0.2s;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .btn:active {
+        transform: scale(0.96);
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: #0b0b0e;
+      }
+
+      .btn-primary:hover {
+        background: var(--accent-hover);
+        transform: translateY(-1px);
+      }
+
+      .btn-secondary {
+        background: transparent;
+        color: var(--text-secondary);
+        border: 1px solid var(--border);
+      }
+
+      .btn-secondary:hover {
+        border-color: var(--border-hover);
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .results-section {
+        margin-top: 8px;
+      }
+
+      .results-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+      }
+
+      .results-header h2 {
+        font-family: var(--font-display);
+        font-size: 1.6rem;
+        font-weight: 400;
+        color: var(--text);
+      }
+
+      .count-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 14px;
+        border-radius: var(--radius-full);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        transition: all 0.3s;
+      }
+
+      .count-badge.has-colors {
+        border-color: rgba(217, 119, 6, 0.3);
+        color: var(--accent-hover);
+      }
+
+      .count-badge .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--text-tertiary);
+        transition: background 0.3s;
+      }
+
+      .count-badge.has-colors .dot {
+        background: var(--accent);
+      }
+
+      .palette {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 16px;
+        min-height: 60px;
+      }
+
+      .color-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        transition:
+          transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+          border-color 0.3s,
+          box-shadow 0.3s;
+        animation: card-enter 0.45s cubic-bezier(0.21, 0.98, 0.35, 1) both;
+        cursor: default;
+      }
+
+      .color-card:hover {
+        transform: translateY(-6px);
+        border-color: var(--card-color, var(--border-hover));
+        box-shadow: 0 12px 40px -8px color-mix(in srgb, var(--card-color, transparent) 25%, transparent);
+      }
+
+      @keyframes card-enter {
+        0% {
+          opacity: 0;
+          transform: translateY(20px) scale(0.97);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      .color-preview {
+        height: 120px;
+        width: 100%;
+        position: relative;
+        transition: height 0.3s;
+        overflow: hidden;
+      }
+
+      .color-card:hover .color-preview {
+        height: 136px;
+      }
+
+      .color-preview::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, transparent 60%, rgba(0, 0, 0, 0.15));
+        pointer-events: none;
+      }
+
+      .color-info {
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .color-code {
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--text);
+        letter-spacing: 0.02em;
+      }
+
+      .btn-copy {
+        padding: 6px 14px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text-secondary);
+        font-family: var(--font-body);
+        font-size: 0.75rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition:
+          background 0.2s,
+          border-color 0.2s,
+          color 0.2s,
+          transform 0.15s;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        white-space: nowrap;
+      }
+
+      .btn-copy:hover {
+        border-color: var(--border-hover);
+        color: var(--text);
+        background: var(--surface-raised);
+      }
+
+      .btn-copy:active {
+        transform: scale(0.94);
+      }
+
+      .btn-copy.copied {
+        border-color: rgba(34, 197, 94, 0.4);
+        background: rgba(34, 197, 94, 0.08);
+        color: var(--success);
+      }
+
+      .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 56px 24px;
+        border: 1.5px dashed var(--border);
+        border-radius: var(--radius-lg);
+        text-align: center;
+        transition:
+          opacity 0.35s,
+          border-color 0.35s;
+      }
+
+      .empty-state:hover {
+        border-color: var(--border-hover);
+      }
+
+      .empty-state .empty-icon {
+        width: 48px;
+        height: 48px;
+        margin-bottom: 16px;
+        color: var(--text-tertiary);
+        opacity: 0.5;
+      }
+
+      .empty-state .empty-icon svg {
+        width: 100%;
+        height: 100%;
+      }
+
+      .empty-state p {
+        font-size: 0.95rem;
+        color: var(--text-tertiary);
+        line-height: 1.6;
+        max-width: 280px;
+      }
+
+      .empty-state p strong {
+        color: var(--text-secondary);
+        font-weight: 500;
+      }
+
+      .empty-state.hidden {
+        display: none;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      @media (max-width: 640px) {
+        body {
+          padding: 24px 16px 60px;
+        }
+
+        .app-header {
+          margin-bottom: 28px;
+        }
+
+        .input-card {
+          padding: 18px;
+        }
+
+        textarea {
+          min-height: 140px;
+          padding: 14px 16px;
+          font-size: 0.85rem;
+        }
+
+        .input-actions .btn {
+          flex: 1;
+        }
+
+        .palette {
+          grid-template-columns: repeat(2, 1fr);
+          gap: 12px;
+        }
+
+        .color-preview {
+          height: 90px;
+        }
+
+        .color-card:hover .color-preview {
+          height: 100px;
+        }
+
+        .color-info {
+          padding: 12px;
+        }
+
+        .results-header h2 {
+          font-size: 1.3rem;
+        }
+
+        .empty-state {
+          padding: 40px 20px;
+        }
+      }
+
+      @media (max-width: 400px) {
+        .palette {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="app">
+      <header class="app-header">
+        <h1>
+          <span class="light">Extracteur</span><br />
+          de couleurs <span class="accent">HEX</span>
+        </h1>
+        <p class="sub">
+          Colle un texte contenant des couleurs comme
+          <strong>#ffffff</strong>, <strong>#000</strong> ou
+          <strong>#A3B2C1</strong>.
+          L’outil extrait automatiquement toutes les couleurs et les affiche
+          dans une palette.
+        </p>
+      </header>
+
+      <section class="input-card">
+        <label for="textInput">Source texte</label>
+        <textarea
+          id="textInput"
+          placeholder="Colle ton paragraphe ici…"
+          spellcheck="false"
+        ></textarea>
+        <div class="input-actions">
+          <button id="extractBtn" class="btn btn-primary">
+            Extraire les couleurs
+          </button>
+          <button id="clearBtn" class="btn btn-secondary">Effacer</button>
+        </div>
+      </section>
+
+      <section class="results-section">
+        <div class="results-header">
+          <h2>Palette extraite</h2>
+          <span id="countBadge" class="count-badge">
+            <span class="dot"></span>
+            <span id="colorCount">0 couleur</span>
+          </span>
+        </div>
+
+        <div id="palette" class="palette"></div>
+
+        <div id="emptyMessage" class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="12" r="4" />
+              <line x1="4.93" y1="4.93" x2="9.17" y2="9.17" />
+              <line x1="14.83" y1="14.83" x2="19.07" y2="19.07" />
+              <line x1="4.93" y1="19.07" x2="9.17" y2="14.83" />
+              <line x1="14.83" y1="9.17" x2="19.07" y2="4.93" />
+            </svg>
+          </div>
+          <p>
+            Aucune couleur trouvée.<br />
+            Colle du texte contenant des <strong>codes HEX</strong>.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const textInput = document.getElementById("textInput");
+      const extractBtn = document.getElementById("extractBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const palette = document.getElementById("palette");
+      const colorCount = document.getElementById("colorCount");
+      const countBadge = document.getElementById("countBadge");
+      const emptyMessage = document.getElementById("emptyMessage");
+
+      function extractColors() {
+        const text = textInput.value;
+        const regex = /#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})\b/g;
+        const matches = text.match(regex) || [];
+        const uniqueColors = [
+          ...new Set(matches.map((c) => c.toUpperCase())),
+        ];
+        displayColors(uniqueColors);
+      }
+
+      function displayColors(colors) {
+        palette.innerHTML = "";
+
+        const len = colors.length;
+        colorCount.textContent = `${len} couleur${len > 1 ? "s" : ""}`;
+        countBadge.classList.toggle("has-colors", len > 0);
+
+        if (len === 0) {
+          emptyMessage.classList.remove("hidden");
+          return;
+        }
+
+        emptyMessage.classList.add("hidden");
+
+        colors.forEach((color, i) => {
+          const card = document.createElement("div");
+          card.className = "color-card";
+          card.style.setProperty("--card-color", color);
+          card.style.animationDelay = `${i * 0.05}s`;
+
+          card.innerHTML = `
+            <div class="color-preview" style="background-color: ${color};"></div>
+            <div class="color-info">
+              <span class="color-code">${color}</span>
+              <button class="btn-copy" data-color="${color}">Copier</button>
+            </div>
+          `;
+
+          palette.appendChild(card);
+        });
+      }
+
+      palette.addEventListener("click", async (e) => {
+        const btn = e.target.closest(".btn-copy");
+        if (!btn) return;
+
+        const color = btn.dataset.color;
+
+        try {
+          await navigator.clipboard.writeText(color);
+          btn.textContent = "Copiée";
+          btn.classList.add("copied");
+          setTimeout(() => {
+            btn.textContent = "Copier";
+            btn.classList.remove("copied");
+          }, 1400);
+        } catch {
+          btn.textContent = "Erreur";
+          setTimeout(() => {
+            btn.textContent = "Copier";
+          }, 1400);
+        }
+      });
+
+      extractBtn.addEventListener("click", extractColors);
+
+      clearBtn.addEventListener("click", () => {
+        textInput.value = "";
+        displayColors([]);
+        textInput.focus();
+      });
+
+      textInput.addEventListener("input", extractColors);
+    </script>
+  </body>
+</html>
